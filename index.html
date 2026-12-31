@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Desafio 125 Mil</title>
+<meta name="theme-color" content="#3d1270">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f2f8;--card:#fff;--tx:#1d1529;--mu:#6d667a;--ln:#e3deec;--br:#6b21c8;--ok:#047857;color-scheme:light}
+:root[data-theme=dark]{--bg:#120c1d;--card:#1e1630;--tx:#f2eefa;--mu:#a89fba;--ln:#342a4b;--br:#a96bf5;--ok:#059669;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Roboto,sans-serif;background:var(--bg);color:var(--tx);touch-action:manipulation;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{background:#3d1270;color:#fff;padding:calc(20px + env(safe-area-inset-top)) 20px 20px;border-radius:0 0 28px 28px}
+main,.in{max-width:640px;margin:auto}
+header small{opacity:.8;font-size:.85rem}
+#saldo{font-size:2.4rem;font-weight:800;letter-spacing:-1px;margin-bottom:14px}
+.duo{display:flex;gap:24px}.duo b{display:block;font-size:1.15rem}
+#rend{color:#6ee7b7}
+.bar{height:12px;background:#ffffff30;border-radius:9px;overflow:hidden;margin:16px 0 6px}
+.bar i{display:block;height:100%;background:#34d399;width:0;transition:width .3s}
+main{padding:12px}
+.filtros{position:sticky;top:0;background:var(--bg);padding:8px 0;display:flex;gap:6px;z-index:2}
+button,select,input{font:inherit;color:inherit;min-height:48px;border-radius:14px;border:1px solid var(--ln);background:var(--card);padding:0 14px}
+button{font-weight:600;cursor:pointer}
+.filtros button{flex:1;padding:0 6px}
+.on,.pri{background:var(--br);border-color:var(--br);color:#fff}
+#grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:7px}
+#grade button{padding:0;height:52px}
+#grade .pago{background:var(--ok);border-color:var(--ok);color:#fff}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:.9rem;color:var(--mu)}label>*{color:var(--tx)}
+label.ck{display:flex;align-items:center;gap:10px}.ck input{min-height:0;width:22px;height:22px}
+p{color:var(--mu);font-size:.85rem;line-height:1.45}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--ln);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:3}
+nav .in{display:flex;gap:8px}nav button{flex:1}
+dialog{margin:auto auto 0;width:100%;max-width:640px;border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--tx);padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:1.5rem;margin-bottom:6px}
+dialog div{display:grid;gap:8px;margin-top:16px}
+#toast{position:fixed;bottom:96px;left:16px;right:16px;margin:auto;max-width:420px;background:#111827;color:#fff;padding:14px;border-radius:14px;text-align:center;z-index:4}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in">
+<small>Saldo total geral</small>
+<div id="saldo"></div>
+<div class="duo"><div><small>Total guardado</small><b id="guard"></b></div><div><small id="rl">Rendimento</small><b id="rend"></b></div></div>
+<div class="bar"><i id="prog"></i></div>
+<small id="meta"></small>
+</div></header>
+
+<main>
+<section id="vGrade">
+<div class="filtros">
+<button data-f="todos" class="on">Todos</button><button data-f="faltam">Faltam</button><button data-f="pagos">Pagos</button><button id="sortear" class="pri">Sortear valor</button>
+</div>
+<div id="grade"></div>
+<p id="vazio" hidden></p>
+</section>
+
+<section id="vCfg" hidden>
+<div class="card">
+<b>Onde você guarda o dinheiro?</b>
+<select id="tipo">
+<option value="poup">Poupança</option>
+<option value="cdi">Cofrinho / Caixinha 100% do CDI</option>
+<option value="pct">Personalizado: % do CDI</option>
+<option value="mes">Personalizado: taxa mensal</option>
+</select>
+<label data-t="poup">Taxa base ao mês (%)<input id="poup" type="number" step="0.01" min="0"></label>
+<label data-t="poup">TR ao mês (%)<input id="tr" type="number" step="0.01" min="0"></label>
+<label data-t="cdi pct">CDI ao ano (%)<input id="cdi" type="number" step="0.01" min="0"></label>
+<label data-t="pct">Percentual do CDI (%)<input id="pct" type="number" step="1" min="0"></label>
+<label data-t="mes">Taxa ao mês (%)<input id="mes" type="number" step="0.01" min="0"></label>
+<label class="ck" data-t="cdi pct"><input id="liq" type="checkbox">Descontar IR e IOF (valor líquido)</label>
+<p>É uma estimativa: a taxa informada vale para todo o período. Confira o valor real no seu banco. A poupança só rende no aniversário mensal de cada depósito.</p>
+</div>
+<div class="card">
+<label>Aparência<select id="tema"><option value="auto">Igual ao celular</option><option value="light">Clara</option><option value="dark">Escura</option></select></label>
+</div>
+<div class="card">
+<b>Backup</b>
+<p>Seus dados ficam só neste aparelho. Exporte de vez em quando e guarde o arquivo no Drive.</p>
+<button id="exp">Exportar Backup (JSON)</button>
+<button id="imp">Restaurar Backup</button>
+<input id="arq" type="file" accept=".json,application/json" hidden>
+</div>
+</section>
+</main>
+
+<nav><div class="in"><button id="nGrade" class="on">Grade</button><button id="nCfg">Rendimento e backup</button></div></nav>
+<dialog id="dlg"><h2 id="dt"></h2><p id="dp"></p><div id="db"></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id),KEY='desafio128',MAX=500,META=125250;
+const PADRAO={tipo:'cdi',poup:.5,tr:.17,cdi:13.65,pct:100,mes:1,liq:true};
+let S={paid:{},cfg:{...PADRAO},tema:'auto'},filtro='todos';
+
+// Aceita apenas dados no formato esperado
+function limpar(d){
+  if(!d||typeof d.paid!=='object'||!d.paid)throw 0;
+  const o={paid:{},cfg:{...PADRAO},tema:['light','dark'].includes(d.tema)?d.tema:'auto'};
+  for(const[k,v]of Object.entries(d.paid))
+    if(Number.isInteger(+k)&&+k>=1&&+k<=MAX&&/^\d{4}-\d\d-\d\d$/.test(v))o.paid[+k]=v;
+  for(const k in PADRAO){const v=d.cfg?.[k];if(typeof v===typeof PADRAO[k]&&(typeof v!=='number'||v>=0))o.cfg[k]=v}
+  if(!['poup','cdi','pct','mes'].includes(o.cfg.tipo))o.cfg.tipo='cdi';
+  return o;
+}
+try{const d=localStorage.getItem(KEY);if(d)S=limpar(JSON.parse(d))}
+catch(e){setTimeout(()=>aviso('Não foi possível ler os dados salvos. Restaure um backup.'))}
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){aviso('Falha ao salvar. Verifique o armazenamento do navegador.')}}
+
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const utc=s=>{const[a,m,d]=s.split('-');return Date.UTC(a,m-1,d)};
+const dataBR=s=>s.split('-').reverse().join('/');
+
+// Feriados nacionais (sem expediente bancário)
+const fer={};
+function feriados(y){
+  if(fer[y])return fer[y];
+  const a=y%19,b=y/100|0,c=y%100,h=(19*a+b-(b/4|0)-((b-((b+8)/25|0)+1)/3|0)+15)%30,
+  l=(32+2*(b%4)+2*(c/4|0)-h-c%4)%7,m=(a+11*h+22*l)/451|0,
+  pascoa=Date.UTC(y,((h+l-7*m+114)/31|0)-1,(h+l-7*m+114)%31+1);
+  const s=new Set([-48,-47,-2,60].map(n=>pascoa+n*864e5));
+  ['1-1','4-21','5-1','9-7','10-12','11-2','11-15','11-20','12-25'].forEach(x=>{const[mm,dd]=x.split('-');s.add(Date.UTC(y,mm-1,dd))});
+  return fer[y]=s;
+}
+function diasUteis(ini,fim){
+  let n=0;
+  for(let t=ini;t<fim;t+=864e5){const d=new Date(t),w=d.getUTCDay();if(w&&w<6&&!feriados(d.getUTCFullYear()).has(t))n++}
+  return n;
+}
+function aniversarios(ini,fim){
+  const d=new Date(ini);let y=d.getUTCFullYear(),m=d.getUTCMonth(),dia=d.getUTCDate(),k=0;
+  if(dia>28){dia=1;m++}
+  while(Date.UTC(y,m+k+1,dia)<=fim)k++;
+  return k;
+}
+function rendimento(valor,data,hoje){
+  const c=S.cfg,ini=utc(data);if(ini>=hoje)return 0;
+  const dias=(hoje-ini)/864e5;
+  if(c.tipo==='poup')return valor*((1+(c.poup+c.tr)/100)**aniversarios(ini,hoje)-1);
+  if(c.tipo==='mes')return valor*((1+c.mes/100)**(dias/30.4375)-1);
+  const diaria=((1+c.cdi/100)**(1/252)-1)*(c.tipo==='pct'?c.pct/100:1);
+  let g=valor*((1+diaria)**diasUteis(ini,hoje)-1);
+  if(c.liq){
+    if(dias<30)g*=1-Math.floor((30-dias)*100/30)/100;
+    g*=1-(dias<=180?.225:dias<=360?.2:dias<=720?.175:.15);
+  }
+  return g;
+}
+
+function resumo(){
+  const hoje=utc(iso(new Date()));let t=0,r=0,q=0;
+  for(const[n,d]of Object.entries(S.paid)){t+=+n;q++;r+=rendimento(+n,d,hoje)}
+  $('guard').textContent=brl(t);$('rend').textContent='+ '+brl(r);$('saldo').textContent=brl(t+r);
+  $('rl').textContent=S.cfg.liq&&['cdi','pct'].includes(S.cfg.tipo)?'Rendimento líquido':'Rendimento';
+  const p=t/META*100;$('prog').style.width=p+'%';
+  $('meta').textContent=`${p.toFixed(1).replace('.',',')}% de ${brl(META)}. Faltam ${MAX-q} quadradinhos (${brl(META-t)}).`;
+}
+const cel=[];
+for(let n=1;n<=MAX;n++){
+  const b=document.createElement('button');b.textContent=n;b.onclick=()=>toque(n);
+  cel[n]=b;$('grade').append(b);
+}
+function pintar(){
+  let vis=0;
+  for(let n=1;n<=MAX;n++){
+    const p=!!S.paid[n],b=cel[n];
+    b.classList.toggle('pago',p);
+    b.setAttribute('aria-label',p?`${n} reais, depositado em ${dataBR(S.paid[n])}`:`${n} reais, falta`);
+    b.hidden=filtro==='pagos'?!p:filtro==='faltam'?p:false;
+    if(!b.hidden)vis++;
+  }
+  $('vazio').hidden=vis>0;
+  $('vazio').textContent=filtro==='pagos'?'Nenhum depósito ainda. Toque em "Todos" e marque o primeiro.':'Desafio concluído. Você completou os 500 depósitos.';
+  resumo();
+}
+let tt;
+function aviso(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
+function folha(titulo,texto,acoes){
+  $('dt').textContent=titulo;$('dp').textContent=texto;$('db').replaceChildren();
+  [...acoes,['Cancelar']].forEach(([rot,fn],i)=>{
+    const b=document.createElement('button');b.textContent=rot;if(!i)b.className='pri';
+    b.onclick=()=>{$('dlg').close();fn&&fn()};$('db').append(b);
+  });
+  if(!$('dlg').open)$('dlg').showModal();
+}
+function marcar(n){
+  S.paid[n]=iso(new Date());salvar();pintar();
+  navigator.vibrate?.(30);aviso(`${brl(n)} depositado em ${dataBR(S.paid[n])}`);
+}
+function toque(n){
+  if(!S.paid[n])return marcar(n);
+  folha(`Desmarcar ${brl(n)}?`,`Depositado em ${dataBR(S.paid[n])}. A data e o rendimento deste valor serão apagados.`,
+    [['Sim, desmarcar',()=>{delete S.paid[n];salvar();pintar()}]]);
+}
+function sortear(){
+  const f=cel.map((_,n)=>n).filter(n=>n&&!S.paid[n]);
+  if(!f.length)return aviso('Todos os valores já foram pagos.');
+  const n=f[Math.random()*f.length|0];
+  folha(brl(n),'Valor sorteado entre os que faltam.',[['Depositei este valor',()=>marcar(n)],['Sortear outro',sortear]]);
+}
+$('sortear').onclick=sortear;
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+  filtro=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));pintar();
+});
+function aba(cfg){
+  $('vGrade').hidden=cfg;$('vCfg').hidden=!cfg;
+  $('nCfg').classList.toggle('on',cfg);$('nGrade').classList.toggle('on',!cfg);scrollTo(0,0);
+}
+$('nGrade').onclick=()=>aba(false);$('nCfg').onclick=()=>aba(true);
+
+const escuro=matchMedia('(prefers-color-scheme: dark)');
+function tema(){document.documentElement.dataset.theme=S.tema==='auto'?(escuro.matches?'dark':'light'):S.tema}
+escuro.addEventListener('change',tema);
+function campos(){
+  for(const k in PADRAO){const e=$(k);if(k==='liq')e.checked=S.cfg[k];else e.value=S.cfg[k]}
+  $('tema').value=S.tema;mostrar();tema();
+}
+function mostrar(){document.querySelectorAll('[data-t]').forEach(e=>e.hidden=!e.dataset.t.split(' ').includes(S.cfg.tipo))}
+for(const k in PADRAO)$(k).oninput=e=>{
+  const v=k==='liq'?e.target.checked:k==='tipo'?e.target.value:Math.max(0,parseFloat(e.target.value)||0);
+  S.cfg[k]=v;salvar();mostrar();resumo();
+};
+$('tema').onchange=e=>{S.tema=e.target.value;salvar();tema()};
+
+$('exp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+  a.download=`backup-desafio500-${iso(new Date())}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);aviso('Backup salvo em Downloads.');
+};
+$('imp').onclick=()=>$('arq').click();
+$('arq').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const novo=limpar(JSON.parse(await f.text()));
+    folha('Restaurar backup?',`O arquivo tem ${Object.keys(novo.paid).length} depósitos e substituirá os dados atuais.`,
+      [['Restaurar',()=>{S=novo;salvar();campos();pintar();aviso('Backup restaurado.')}]]);
+  }catch(err){aviso('Arquivo inválido. Escolha um backup .json deste app.')}
+};
+document.addEventListener('visibilitychange',()=>document.hidden||resumo());
+campos();pintar();
+navigator.storage?.persist?.();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
